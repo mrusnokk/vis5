@@ -1,0 +1,23 @@
+[
+  {
+    "Id": 1,
+    "ZakaznikId": 1,
+    "Ulice": "dqasd",
+    "Mesto": "asdas",
+    "Psc": "124124"
+  },
+  {
+    "Id": 2,
+    "ZakaznikId": 2,
+    "Ulice": "dfjsdfj",
+    "Mesto": "sjfsjf",
+    "Psc": "1232"
+  },
+  {
+    "Id": 3,
+    "ZakaznikId": 2,
+    "Ulice": "sgsdg",
+    "Mesto": "sdfsdf",
+    "Psc": "1424"
+  }
+]

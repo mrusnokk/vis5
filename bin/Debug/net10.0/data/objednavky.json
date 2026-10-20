@@ -1,0 +1,35 @@
+[
+  {
+    "Id": 1,
+    "ZakaznikId": 1,
+    "MaterialId": 1,
+    "Sirka": 21,
+    "Vyska": 12,
+    "Hloubka": 21,
+    "Poznamka": "asffads",
+    "Stav": "POTVRZENA",
+    "VytvorenoAt": "2026-10-13T07:39:03.457472Z"
+  },
+  {
+    "Id": 2,
+    "ZakaznikId": 2,
+    "MaterialId": 1,
+    "Sirka": 23,
+    "Vyska": 23,
+    "Hloubka": 23,
+    "Poznamka": "dsffs",
+    "Stav": "CEKA_NA_POTVRZENI",
+    "VytvorenoAt": "2026-10-13T07:58:55.288763Z"
+  },
+  {
+    "Id": 3,
+    "ZakaznikId": 2,
+    "MaterialId": 1,
+    "Sirka": 3232,
+    "Vyska": 2332,
+    "Hloubka": 232,
+    "Poznamka": "sdfsd",
+    "Stav": "POTVRZENA",
+    "VytvorenoAt": "2026-10-13T07:59:28.919175Z"
+  }
+]
