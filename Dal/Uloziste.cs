@@ -10,6 +10,7 @@ public static class Uloziste
     public static DbTabulka<AdresaRow> Adresy { get; private set; } = null!;
     public static DbTabulka<MaterialRow> Materialy { get; private set; } = null!;
     public static DbTabulka<ObjednavkaRow> Objednavky { get; private set; } = null!;
+    public static DbTabulka<PovrchovaUpravaRow> PovrchoveUpravy { get; private set; } = null!;
 
     public static void Inicializuj(string cesta)
     {
@@ -35,6 +36,7 @@ public static class Uloziste
         Adresy = new DbTabulka<AdresaRow>("Adresy");
         Materialy = new DbTabulka<MaterialRow>("Materialy");
         Objednavky = new DbTabulka<ObjednavkaRow>("Objednavky");
+        PovrchoveUpravy = new DbTabulka<PovrchovaUpravaRow>("PovrchoveUpravy");
 
         VytvorTabulky();
         NaplnVychoziData();
@@ -184,8 +186,17 @@ public static class Uloziste
 
             CREATE TABLE IF NOT EXISTS Zakaznici (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                Jmeno TEXT NOT NULL,
-                Email TEXT NOT NULL
+                TypZakaznika TEXT NOT NULL DEFAULT 'P',
+                Email TEXT NOT NULL,
+                Phone TEXT,
+                BillingAddress TEXT,
+                FirstName TEXT,
+                LastName TEXT,
+                BirthDate TEXT,
+                CompanyName TEXT,
+                ICO TEXT,
+                DIC TEXT,
+                ContactPerson TEXT
             );
 
             CREATE TABLE IF NOT EXISTS Adresy (
@@ -207,24 +218,92 @@ public static class Uloziste
                 Poznamka TEXT NOT NULL,
                 Stav TEXT NOT NULL,
                 VytvorenoAt TEXT NOT NULL,
-                FOREIGN KEY (ZakaznikId) REFERENCES Zakaznici(Id),
+                FOREIGN KEY (ZakaznikId) REFERENCES Zakaznici(Id), 
                 FOREIGN KEY (MaterialId) REFERENCES Materialy(Id)
             );
-        ";
+
+            CREATE TABLE IF NOT EXISTS PovrchoveUpravy (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Nazev TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS MaterialPovrchy (
+                MaterialId INTEGER NOT NULL,
+                PovrchovaUpravaId INTEGER NOT NULL,
+                PRIMARY KEY (MaterialId, PovrchovaUpravaId),
+                FOREIGN KEY (MaterialId) REFERENCES Materialy(Id) ON DELETE CASCADE,
+                FOREIGN KEY (PovrchovaUpravaId) REFERENCES PovrchoveUpravy(Id) ON DELETE CASCADE
+            );
+        ";//slozeny primarni klic
         cmd.ExecuteNonQuery();
+
+        MigrujTabulkuZakaznici(conn);
+    }
+
+    private static void MigrujTabulkuZakaznici(SqliteConnection conn)
+    {
+        var sloupce = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info(Zakaznici);";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                sloupce.Add(reader.GetString(1));
+            }
+        }
+
+        if (sloupce.Count > 0 && !sloupce.Contains("TypZakaznika"))
+        {
+            var sloupceKPridani = new (string Nazev, string Typ)[]
+            {
+                ("TypZakaznika", "TEXT NOT NULL DEFAULT 'P'"),
+                ("Phone", "TEXT"),
+                ("BillingAddress", "TEXT"),
+                ("FirstName", "TEXT"),
+                ("LastName", "TEXT"),
+                ("BirthDate", "TEXT"),
+                ("CompanyName", "TEXT"),
+                ("ICO", "TEXT"),
+                ("DIC", "TEXT"),
+                ("ContactPerson", "TEXT")
+            };
+
+            foreach (var (nazev, typ) in sloupceKPridani)
+            {
+                if (!sloupce.Contains(nazev))
+                {
+                    using var alterCmd = conn.CreateCommand();
+                    alterCmd.CommandText = $"ALTER TABLE Zakaznici ADD COLUMN {nazev} {typ};";
+                    alterCmd.ExecuteNonQuery();
+                }
+            }
+        }
     }
 
     private static void NaplnVychoziData()
     {
+        using var conn = OtevriSpojeni();
+
         if (Materialy.Pocet() == 0)
         {
-            using var conn = OtevriSpojeni();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO Materialy (Id, Nazev) VALUES (1, 'Dub');
                 INSERT INTO Materialy (Id, Nazev) VALUES (2, 'Smrk');
                 INSERT INTO Materialy (Id, Nazev) VALUES (3, 'Kov');
                 INSERT INTO Materialy (Id, Nazev) VALUES (4, 'Sklo');
+            ";
+            cmd.ExecuteNonQuery();
+        }
+
+        if (PovrchoveUpravy.Pocet() == 0)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+                INSERT INTO PovrchoveUpravy (Id, Nazev) VALUES (1, 'Lakovaný');
+                INSERT INTO PovrchoveUpravy (Id, Nazev) VALUES (2, 'Matný');
+                INSERT INTO PovrchoveUpravy (Id, Nazev) VALUES (3, 'Olejovaný');
             ";
             cmd.ExecuteNonQuery();
         }

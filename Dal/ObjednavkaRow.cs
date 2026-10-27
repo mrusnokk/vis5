@@ -5,7 +5,9 @@ namespace Rdg.Dal;
 
 public class ObjednavkaRow : IRow
 {
+    //identity field -> id se nastavuje v databazi jako autoincrement a po vlozeni si ho aplikace nacte rovnou
     public int Id { get; set; }
+    //foreign key mapping objednavka ma cizi klic na zakaznika a material
     public int ZakaznikId { get; set; }
     public int MaterialId { get; set; }
     public int Sirka { get; set; }
@@ -18,9 +20,13 @@ public class ObjednavkaRow : IRow
     [JsonIgnore]
     public UnitOfWork? Uow { get; set; }
     private ZakaznikRow? zakaznik;
+    private MaterialRow? material;
 
     [JsonIgnore]
     public bool ZakaznikNacten => zakaznik is not null;
+
+    [JsonIgnore]
+    public bool MaterialNacten => material is not null;
 
     [JsonIgnore]
     public ZakaznikRow Zakaznik
@@ -38,6 +44,25 @@ public class ObjednavkaRow : IRow
         {
             zakaznik = value;
             ZakaznikId = value.Id;
+        }
+    }
+
+    [JsonIgnore]
+    public MaterialRow Material
+    {
+        get
+        {
+            material ??= MaterialRow.Find(
+                              MaterialId,
+                              Uow ?? throw new InvalidOperationException("Objednávka není navázaná na Unit of Work."))
+                          ?? throw new InvalidOperationException($"Materiál {MaterialId} neexistuje.");
+
+            return material;
+        }
+        set
+        {
+            material = value;
+            MaterialId = value.Id;
         }
     }
 
@@ -59,6 +84,11 @@ public class ObjednavkaRow : IRow
         if (zakaznik is not null)
         {
             ZakaznikId = zakaznik.Id;
+        }
+
+        if (material is not null)
+        {
+            MaterialId = material.Id;
         }
 
         Validate(Uow ?? throw new InvalidOperationException("Objednávka není zaregistrovaná v Unit of Work."));

@@ -10,11 +10,11 @@
         "projectUniqueName": "/Users/mrusnokk/School/VIS/vis04-upravene/Rdg.csproj",
         "projectName": "Rdg",
         "projectPath": "/Users/mrusnokk/School/VIS/vis04-upravene/Rdg.csproj",
-        "packagesPath": "/tmp/.nuget/packages/",
+        "packagesPath": "/Users/mrusnokk/.nuget/packages/",
         "outputPath": "/Users/mrusnokk/School/VIS/vis04-upravene/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "/tmp/.nuget/NuGet/NuGet.Config"
+          "/Users/mrusnokk/.nuget/NuGet/NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"

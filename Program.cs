@@ -1,106 +1,109 @@
 using System.Text;
-using Rdg.Bl;
 using Rdg.Dal;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-if (args.Contains("overeni"))
+var dataDir = Path.Combine(AppContext.BaseDirectory, "data");
+Uloziste.Inicializuj(dataDir);
+
+Console.WriteLine("Ulozeni fyzicke osoby");
+var osoba = new PersonCustomerRow
 {
-    Rdg.Overeni.Spust();
-    return;
-}
+    FirstName = "Jan",
+    LastName = "Novak",
+    BirthDate = new DateTime(1990, 5, 15),
+    Email = "jan.novak@email.cz",
+    Phone = "+420 777 111 222",
+    BillingAddress = "Lipová 12, Olomouc"
+};
 
-Uloziste.Inicializuj(Path.Combine(AppContext.BaseDirectory, "data"));
+var uow = new UnitOfWork();
+uow.RegisterNew(osoba);
+uow.Commit();
 
-var sluzba = new ObjednavkaSluzba();
-
-Console.WriteLine("=== Row Data Gateway (RDG) ===");
+Console.WriteLine($"Osoba ulozena do spolecne tabulky Zakaznici:");
+Console.WriteLine($"  ID = {osoba.Id}, Typ = {osoba.TypZakaznika}, Jmeno = {osoba.FirstName} {osoba.LastName}, Narozen = {osoba.BirthDate:d}");
 Console.WriteLine();
-Console.WriteLine("Dostupné materiály:");
 
-foreach (var material in sluzba.Materialy())
+Console.WriteLine("Ulozeni firmy");
+var firma = new CompanyCustomerRow
 {
-    Console.WriteLine($"  {material.Id}: {material.Nazev}");
-}
+    CompanyName = "Truhlářství s.r.o.",
+    ICO = "12345678",
+    DIC = "CZ12345678",
+    ContactPerson = "Ing. Karel Dub",
+    Email = "info@truhlarstvi.cz",
+    Phone = "+420 608 999 888",
+    BillingAddress = "Průmyslová 5, Ostrava"
+};
 
-ObjednavkaRow? ulozena = null;
+var uow2 = new UnitOfWork();
+uow2.RegisterNew(firma);
+uow2.Commit();
 
-while (ulozena is null)
-{
-    Console.WriteLine();
-
-    var zakaznik = new ZakaznikRow
-    {
-        Jmeno = Cti("Jméno zákazníka: "),
-        Email = Cti("E-mail: ")
-    };
-
-    var adresa = new AdresaRow
-    {
-        Ulice = Cti("Ulice: "),
-        Mesto = Cti("Město: "),
-        Psc = Cti("PSČ: ")
-    };
-
-    var objednavka = new ObjednavkaRow
-    {
-        MaterialId = CtiCislo("ID materiálu: "),
-        Sirka = CtiCislo("Šířka (mm): "),
-        Vyska = CtiCislo("Výška (mm): "),
-        Hloubka = CtiCislo("Hloubka (mm): "),
-        Poznamka = Cti("Poznámka: ")
-    };
-
-    try
-    {
-        ulozena = sluzba.VytvorObjednavku(zakaznik, adresa, objednavka);
-    }
-    catch (ArgumentException ex)
-    {
-        Console.WriteLine($"Chyba: {ex.Message} Zadejte údaje znovu.");
-    }
-}
-
+Console.WriteLine($"Firma ulozena do spolecne tabulky Zakaznici:");
+Console.WriteLine($"  ID = {firma.Id}, Typ = {firma.TypZakaznika}, Nazev = {firma.CompanyName}, ICO = {firma.ICO}, Kontakt = {firma.ContactPerson}");
 Console.WriteLine();
-Console.WriteLine($"Objednávka uložena. ID: {ulozena.Id}, stav: {ulozena.Stav}");
 
-if (Cti("Potvrdit objednávku? (a/n): ").ToLowerInvariant() is "a" or "ano")
+Console.WriteLine("Nacteni z DB podle ID");
+var uowHledani = new UnitOfWork();
+
+var nacteny1 = ZakaznikRow.Find(osoba.Id, uowHledani);
+Console.WriteLine($"Nacteno ID {osoba.Id}: trida '{nacteny1?.GetType().Name}'");
+if (nacteny1 is PersonCustomerRow p)
 {
-    ulozena = sluzba.Potvrd(ulozena.Id);
-    Console.WriteLine($"Objednávka {ulozena.Id} je ve stavu {ulozena.Stav}.");
+    Console.WriteLine($"PersonCustomer: {p.FirstName} {p.LastName}, Email: {p.Email}");
 }
 
+var nacteny2 = ZakaznikRow.Find(firma.Id, uowHledani);
+Console.WriteLine($"Nacteno ID {firma.Id}: trida '{nacteny2?.GetType().Name}'");
+if (nacteny2 is CompanyCustomerRow c)
+{
+    Console.WriteLine($"CompanyCustomer: {c.CompanyName}, ICO: {c.ICO}, Kontakt: {c.ContactPerson}");
+}
 Console.WriteLine();
-Console.WriteLine("=== Ověření ===");
-Console.WriteLine("Find:");
-Vypis(sluzba.NactiObjednavku(ulozena.Id)!);
-Console.WriteLine("FindAll:");
 
-foreach (var objednavka in sluzba.VsechnyObjednavky())
+Console.WriteLine("Napojeni na objednavky");
+var uowObj = new UnitOfWork();
+var materialDub = MaterialRow.Find(1, uowObj)!;
+
+var objOsoby = new ObjednavkaRow
 {
-    Vypis(objednavka);
-}
+    Zakaznik = osoba,
+    Material = materialDub,
+    Sirka = 600,
+    Vyska = 900,
+    Hloubka = 350,
+    Poznamka = "Stolek pro fyzickou osobu",
+    Stav = Stav.CekaNaPotvrzeni,
+    VytvorenoAt = DateTime.UtcNow
+};
 
-static string Cti(string vyzva)
+var objFirmy = new ObjednavkaRow
 {
-    Console.Write(vyzva);
-    return (Console.ReadLine() ?? throw new EndOfStreamException()).Trim();
-}
+    Zakaznik = firma,
+    Material = materialDub,
+    Sirka = 2000,
+    Vyska = 750,
+    Hloubka = 1000,
+    Poznamka = "Stul pro firmu",
+    Stav = Stav.CekaNaPotvrzeni,
+    VytvorenoAt = DateTime.UtcNow
+};
 
-static int CtiCislo(string vyzva)
-{
-    while (true)
-    {
-        if (int.TryParse(Cti(vyzva), out var cislo))
-        {
-            return cislo;
-        }
+uowObj.RegisterNew(objOsoby);
+uowObj.RegisterNew(objFirmy);
+uowObj.Commit();
 
-        Console.WriteLine("Chyba: zadejte celé číslo.");
-    }
-}
+Console.WriteLine($"Vytvorena objednavka {objOsoby.Id} s vazbou na ZakaznikId={objOsoby.ZakaznikId} (osoba)");
+Console.WriteLine($"Vytvorena objednavka {objFirmy.Id} s vazbou na ZakaznikId={objFirmy.ZakaznikId} (firma)");
+Console.WriteLine();
 
-static void Vypis(ObjednavkaRow o)
-{
-    Console.WriteLine($"  [{o.Id}] zákazník {o.ZakaznikId} | materiál {o.MaterialId} | {o.Sirka} x {o.Vyska} x {o.Hloubka} mm | {o.Stav} | {o.Poznamka}");
-}
+
+Console.WriteLine("Overeni po znovunacteni objednavek z DB");
+var uowOver = new UnitOfWork();
+var nactenaObj1 = ObjednavkaRow.Find(objOsoby.Id, uowOver)!;
+var nactenaObj2 = ObjednavkaRow.Find(objFirmy.Id, uowOver)!;
+
+Console.WriteLine($"Objednavka {nactenaObj1.Id}: Zakaznik je typu '{nactenaObj1.Zakaznik.GetType().Name}', Jmeno: {nactenaObj1.Zakaznik.Jmeno}");
+Console.WriteLine($"Objednavka {nactenaObj2.Id}: Zakaznik je typu '{nactenaObj2.Zakaznik.GetType().Name}', Jmeno: {nactenaObj2.Zakaznik.Jmeno}");

@@ -10,6 +10,84 @@ public class MaterialRow : IRow
     [JsonIgnore]
     public UnitOfWork? Uow { get; set; }
 
+    private List<PovrchovaUpravaRow>? upravy;
+
+    [JsonIgnore]
+    public bool UpravyNactene => upravy is not null;
+
+    [JsonIgnore]
+    public List<PovrchovaUpravaRow> Upravy
+    {
+        get
+        {
+            upravy ??= NactiUpravy();
+            return upravy;
+        }
+    }
+
+    public List<PovrchovaUpravaRow> NactiUpravy()
+    {
+        Uloziste.PovrchoveUpravy.ZaznamenejCteni();
+
+        var sql = @"
+            SELECT p.Id, p.Nazev
+            FROM PovrchoveUpravy p
+            INNER JOIN MaterialPovrchy mp ON mp.PovrchovaUpravaId = p.Id
+            WHERE mp.MaterialId = @MaterialId;";
+
+        var radky = Uloziste.DotazVsechny(
+            Uow,
+            sql,
+            r => new PovrchovaUpravaRow
+            {
+                Id = r.GetInt32(0),
+                Nazev = r.GetString(1)
+            },
+            p => p.AddWithValue("@MaterialId", Id));
+
+        return radky.Select(x => Uow is not null ? Uow.Nacteno(x) : x).ToList();
+    }
+
+    public void PridejUpravu(PovrchovaUpravaRow uprava)
+    {
+        //vlozi jen pokud neni duplicita
+        var sql = @"
+            INSERT OR IGNORE INTO MaterialPovrchy (MaterialId, PovrchovaUpravaId)
+            VALUES (@MaterialId, @PovrchovaUpravaId);";
+
+        Uloziste.Proved(
+            Uow,
+            sql,
+            p =>
+            {
+                p.AddWithValue("@MaterialId", Id);
+                p.AddWithValue("@PovrchovaUpravaId", uprava.Id);
+            });
+
+        upravy = null;
+    }
+
+    public void OdeberUpravu(PovrchovaUpravaRow uprava)
+    {
+        OdeberUpravu(uprava.Id);
+    }
+
+    public void OdeberUpravu(int upravaId)
+    {
+        var sql = "DELETE FROM MaterialPovrchy WHERE MaterialId = @MaterialId AND PovrchovaUpravaId = @PovrchovaUpravaId;";
+
+        Uloziste.Proved(
+            Uow,
+            sql,
+            p =>
+            {
+                p.AddWithValue("@MaterialId", Id);
+                p.AddWithValue("@PovrchovaUpravaId", upravaId);
+            });
+
+        upravy = null; // invalidace cache
+    }
+
     public void Insert()
     {
         Id = Uloziste.ProvedVloz(

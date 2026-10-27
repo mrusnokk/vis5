@@ -109,7 +109,7 @@ public class UnitOfWork
             }
             catch
             {
-                // Ignore rollback exceptions if transaction already rolled back
+
             }
 
             Vycisti();

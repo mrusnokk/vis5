@@ -8,7 +8,21 @@ public class IdentityMap
 
     public T? Get<T>(int id) where T : class
     {
-        return mapa.TryGetValue((typeof(T), id), out var objekt) ? (T)objekt : null;
+        if (mapa.TryGetValue((typeof(T), id), out var objekt))
+        {
+            return (T)objekt;
+        }
+
+        // Podpora pro dědičnost (např. hledáme ZakaznikRow a v mapě je uložen PersonCustomerRow)
+        foreach (var entry in mapa)
+        {
+            if (entry.Key.Id == id && entry.Value is T matching)
+            {
+                return matching;
+            }
+        }
+
+        return null;
     }
 
     public void Add(int id, object objekt)
