@@ -1,13 +1,12 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using Rdg.Bl;
 
 namespace Rdg.Dal;
 
-public class ObjednavkaRow : IRow
+public class ObjednavkaRow : BaseEntity, IRow
 {
-    //identity field -> id se nastavuje v databazi jako autoincrement a po vlozeni si ho aplikace nacte rovnou
-    public int Id { get; set; }
-    //foreign key mapping objednavka ma cizi klic na zakaznika a material
+    public int Number { get; set; }
     public int ZakaznikId { get; set; }
     public int MaterialId { get; set; }
     public int Sirka { get; set; }
@@ -15,7 +14,58 @@ public class ObjednavkaRow : IRow
     public int Hloubka { get; set; }
     public string Poznamka { get; set; } = string.Empty;
     public string Stav { get; set; } = string.Empty;
-    public DateTime VytvorenoAt { get; set; }
+    public DateTime VytvorenoAt
+    {
+        get => CreatedAt;
+        set => CreatedAt = value;
+    }
+
+    [JsonIgnore]
+    public List<OrderItem> Polozky { get; } = new();
+
+    private DiscountPolicy? sleva;
+
+    [JsonIgnore]
+    public DiscountPolicy Sleva
+    {
+        get => sleva ??= new NoDiscount();
+        set => sleva = value ?? new NoDiscount();
+    }
+
+    public void PridejPolozku(OrderItem polozka)
+    {
+        if (polozka is null) throw new ArgumentNullException(nameof(polozka));
+        Polozky.Add(polozka);
+        MarkUpdated();
+    }
+
+    public Money SpoctiCenuPolozek()
+    {
+        var celkem = Money.Zero();
+        foreach (var polozka in Polozky)
+        {
+            celkem += polozka.CelkovaCena;
+        }
+        return celkem;
+    }
+
+    public Money SpoctiCenuPoSleve()
+    {
+        var mezisoucet = SpoctiCenuPolozek();
+        return Sleva.ApplyDiscount(mezisoucet);
+    }
+
+    public void ZmenUdaje(int sirka, int vyska, int hloubka, string? poznamka = null)
+    {
+        Sirka = sirka;
+        Vyska = vyska;
+        Hloubka = hloubka;
+        if (poznamka is not null)
+        {
+            Poznamka = poznamka;
+        }
+        MarkUpdated();
+    }
 
     [JsonIgnore]
     public UnitOfWork? Uow { get; set; }
@@ -114,6 +164,7 @@ public class ObjednavkaRow : IRow
     public void Update()
     {
         Validate(Uow ?? throw new InvalidOperationException("Objednávka není zaregistrovaná v Unit of Work."));
+        MarkUpdated();
 
         var radky = Uloziste.ProvedPocet(
             Uow,

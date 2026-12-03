@@ -1,10 +1,10 @@
 using System.Text.Json.Serialization;
+using Rdg.Bl;
 
 namespace Rdg.Dal;
 
-public class MaterialRow : IRow
+public class MaterialRow : BaseEntity, IRow
 {
-    public int Id { get; set; }
     public string Nazev { get; set; } = string.Empty;
 
     [JsonIgnore]
@@ -50,7 +50,6 @@ public class MaterialRow : IRow
 
     public void PridejUpravu(PovrchovaUpravaRow uprava)
     {
-        //vlozi jen pokud neni duplicita
         var sql = @"
             INSERT OR IGNORE INTO MaterialPovrchy (MaterialId, PovrchovaUpravaId)
             VALUES (@MaterialId, @PovrchovaUpravaId);";
@@ -85,7 +84,7 @@ public class MaterialRow : IRow
                 p.AddWithValue("@PovrchovaUpravaId", upravaId);
             });
 
-        upravy = null; // invalidace cache
+        upravy = null;
     }
 
     public void Insert()
@@ -98,6 +97,7 @@ public class MaterialRow : IRow
 
     public void Update()
     {
+        MarkUpdated();
         var radky = Uloziste.ProvedPocet(
             Uow,
             "UPDATE Materialy SET Nazev = @Nazev WHERE Id = @Id;",

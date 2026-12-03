@@ -11,6 +11,7 @@ public static class Uloziste
     public static DbTabulka<MaterialRow> Materialy { get; private set; } = null!;
     public static DbTabulka<ObjednavkaRow> Objednavky { get; private set; } = null!;
     public static DbTabulka<PovrchovaUpravaRow> PovrchoveUpravy { get; private set; } = null!;
+    public static DbTabulka<User> Users { get; private set; } = null!;
 
     public static void Inicializuj(string cesta)
     {
@@ -37,6 +38,7 @@ public static class Uloziste
         Materialy = new DbTabulka<MaterialRow>("Materialy");
         Objednavky = new DbTabulka<ObjednavkaRow>("Objednavky");
         PovrchoveUpravy = new DbTabulka<PovrchovaUpravaRow>("PovrchoveUpravy");
+        Users = new DbTabulka<User>("Users");
 
         VytvorTabulky();
         NaplnVychoziData();
@@ -234,7 +236,15 @@ public static class Uloziste
                 FOREIGN KEY (MaterialId) REFERENCES Materialy(Id) ON DELETE CASCADE,
                 FOREIGN KEY (PovrchovaUpravaId) REFERENCES PovrchoveUpravy(Id) ON DELETE CASCADE
             );
-        ";//slozeny primarni klic
+
+            CREATE TABLE IF NOT EXISTS Users (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Username TEXT NOT NULL UNIQUE,
+                PasswordHash TEXT NOT NULL,
+                PasswordSalt TEXT NOT NULL,
+                Role TEXT NOT NULL
+            );
+        ";
         cmd.ExecuteNonQuery();
 
         MigrujTabulkuZakaznici(conn);

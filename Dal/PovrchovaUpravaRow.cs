@@ -1,10 +1,10 @@
 using System.Text.Json.Serialization;
+using Rdg.Bl;
 
 namespace Rdg.Dal;
 
-public class PovrchovaUpravaRow : IRow
+public class PovrchovaUpravaRow : BaseEntity, IRow
 {
-    public int Id { get; set; }
     public string Nazev { get; set; } = string.Empty;
 
     [JsonIgnore]
@@ -20,6 +20,7 @@ public class PovrchovaUpravaRow : IRow
 
     public void Update()
     {
+        MarkUpdated();
         var radky = Uloziste.ProvedPocet(
             Uow,
             "UPDATE PovrchoveUpravy SET Nazev = @Nazev WHERE Id = @Id;",

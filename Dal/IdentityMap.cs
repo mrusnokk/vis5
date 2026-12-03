@@ -13,7 +13,6 @@ public class IdentityMap
             return (T)objekt;
         }
 
-        // Podpora pro dědičnost (např. hledáme ZakaznikRow a v mapě je uložen PersonCustomerRow)
         foreach (var entry in mapa)
         {
             if (entry.Key.Id == id && entry.Value is T matching)

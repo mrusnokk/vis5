@@ -1,18 +1,18 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
+using Rdg.Bl;
 
 namespace Rdg.Dal;
 
-public abstract class ZakaznikRow : IRow
+public abstract class ZakaznikRow : BaseEntity, IRow
 {
-    public int Id { get; set; }
     public string Email { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string BillingAddress { get; set; } = string.Empty;
 
-    public abstract string TypZakaznika { get; } // "P" = osoba, "C" = firma
-    public abstract string Jmeno { get; }        // Zobrazované jméno / název
+    public abstract string TypZakaznika { get; }
+    public abstract string Jmeno { get; }
 
     [JsonIgnore]
     public UnitOfWork? Uow { get; set; }

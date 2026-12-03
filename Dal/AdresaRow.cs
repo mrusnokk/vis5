@@ -1,10 +1,10 @@
 using System.Text.Json.Serialization;
+using Rdg.Bl;
 
 namespace Rdg.Dal;
 
-public class AdresaRow : IRow
+public class AdresaRow : BaseEntity, IRow
 {
-    public int Id { get; set; }
     public int ZakaznikId { get; set; }
     public string Ulice { get; set; } = string.Empty;
     public string Mesto { get; set; } = string.Empty;
@@ -48,6 +48,7 @@ public class AdresaRow : IRow
     public void Update()
     {
         Validate();
+        MarkUpdated();
 
         var radky = Uloziste.ProvedPocet(
             Uow,

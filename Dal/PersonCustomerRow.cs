@@ -57,6 +57,7 @@ public class PersonCustomerRow : ZakaznikRow
     public override void Update()
     {
         Validate();
+        MarkUpdated();
 
         var sql = @"
             UPDATE Zakaznici
